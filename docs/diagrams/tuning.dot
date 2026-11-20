@@ -1,0 +1,12 @@
+digraph G { rankdir=LR; bgcolor="transparent"; nodesep=0.5; ranksep=0.8;
+node [fontname="Inter", fontsize=13, shape=box, style="rounded,filled", penwidth=1.4, margin="0.18,0.08"];
+edge [fontname="Inter", fontsize=11.5, color="#444444"];
+in [shape=point, width=0.15, fillcolor="#222222"];
+R [label=<<b>TUNE_RED</b><br/>INC/DEC: R ±1>, fillcolor="#FFEBEE", color="#C62828"];
+G [label=<<b>TUNE_GREEN</b><br/>INC/DEC: G ±1>, fillcolor="#E8F5E9", color="#2E7D32"];
+A [label=<<b>TUNE_AMBER</b><br/>INC/DEC: A ±1>, fillcolor="#FFFDE7", color="#F9A825"];
+in -> R [label="start(): bản nháp\n= g_time_*"];
+R -> G [label="SEL"]; G -> A [label="SEL"]; A -> R [label="SEL"];
+note [shape=note, fillcolor="#F5F5F5", fontsize=11.5, label="Song song trong mọi state:\n• TMR_BLINK 500 ms: (A,A) ⇄ (OFF,OFF)\n• mỗi lần bấm: reset TMR_IDLE 30 s\n• giá trị kẹp trong [1, 99]\n• MODE lưu · giữ SEL 1 s / USER huỷ · idle 30 s:\n  do fsm_mode xử lý"];
+A -> note [style=invis];
+}

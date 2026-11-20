@@ -1,0 +1,19 @@
+digraph G { rankdir=TB; bgcolor="transparent"; nodesep=0.6; ranksep=0.9;
+node [fontname="Inter", fontsize=13, shape=box, style="rounded,filled", penwidth=1.4, fillcolor="#FAFAFA", margin="0.18,0.08"];
+edge [fontname="Inter", fontsize=11.5, color="#444444"];
+start [shape=point, width=0.15, fillcolor="#222222"];
+AR [label=<<b>ALL_RED</b><br/><font color="#C62828">● R1</font>   <font color="#C62828">● R2</font>>, fillcolor="#FFEBEE"];
+RG [label=<<b>R1_G2</b><br/><font color="#C62828">● R1</font>   <font color="#2E7D32">● G2</font>>];
+RA [label=<<b>R1_A2</b><br/><font color="#C62828">● R1</font>   <font color="#F9A825">● A2</font>>];
+GR [label=<<b>G1_R2</b><br/><font color="#2E7D32">● G1</font>   <font color="#C62828">● R2</font>>];
+AR2 [label=<<b>A1_R2</b><br/><font color="#F9A825">● A1</font>   <font color="#C62828">● R2</font>>];
+{rank=same; start; AR; RG; RA}
+{rank=same; AR2; GR}
+start -> AR [label="  start()"];
+AR -> RG [label="timeout 2 s"];
+RG -> RA [label="timeout GREEN"];
+RA -> GR [label="timeout AMBER", weight=10];
+GR -> AR2 [label="timeout GREEN"];
+AR2 -> RG [label="timeout AMBER"];
+RG -> AR2 [style=invis, weight=10]; AR2 -> GR [style=invis];
+}

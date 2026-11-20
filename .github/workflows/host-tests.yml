@@ -1,0 +1,30 @@
+name: host-tests
+
+# Runs the PC unit tests (no board needed) on every push / pull request.
+# Green check = your module behaves as specified.
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [test-A, test-B, test-C]
+    name: ${{ matrix.part }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run ${{ matrix.part }}
+        working-directory: tests
+        run: make ${{ matrix.part }}
+
+  all-24-light-tables:
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Traffic light + system for every possible (A,B) code table
+        working-directory: tests
+        run: make test-perm

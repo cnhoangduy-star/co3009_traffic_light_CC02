@@ -1,0 +1,21 @@
+# STM32CubeIDE build output
+Debug/
+Release/
+*.o
+*.d
+*.elf
+*.map
+*.su
+*.list
+*.hex
+*.bin
+.metadata/
+.settings/language.settings.xml
+
+# host tests
+tests/build/
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/

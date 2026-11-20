@@ -1,0 +1,58 @@
+digraph G {
+  rankdir=TB; bgcolor="transparent"; newrank=true; nodesep=0.35; ranksep=0.45; compound=true;
+  node [fontname="Inter", fontsize=11.5, shape=box, style="rounded,filled", penwidth=1.2, margin="0.12,0.06"];
+  edge [fontname="Inter", fontsize=9.5, color="#888888", arrowsize=0.7];
+
+  K [label=<<b>⚑ CẢ NHÓM OK</b><br/>đọc mục 4–6, nhắn OK<br/>(mục 7.2)>, fillcolor="#FFF59D", penwidth=1.8];
+
+  subgraph cluster_B { label=<<b>B · I/O</b>>; fontname="Inter"; fontsize=12; style="rounded,filled"; fillcolor="#FFF3E0"; color="#E65100";
+    B1 [label="B1 · project .ioc\n+ main.c USER CODE", fillcolor="#FFE0B2"];
+    B2 [label="B2 · software_timer", fillcolor="#FFE0B2"];
+    B3 [label="B3 · button", fillcolor="#FFE0B2"];
+    B4 [label="B4 · traffic_light + led", fillcolor="#FFE0B2"];
+    B5 [label="B5 · debug_log (UART)", fillcolor="#FFE0B2"];
+  }
+  subgraph cluster_A { label=<<b>A · Lõi</b>>; fontname="Inter"; fontsize=12; style="rounded,filled"; fillcolor="#E3F2FD"; color="#1565C0";
+    A1 [label="A1 · scheduler", fillcolor="#BBDEFB"];
+    A2 [label="A2 · global + lights\n(interlock)", fillcolor="#BBDEFB"];
+    A3 [label="A3 · fsm_automatic\nfsm_manual · fsm_tuning", fillcolor="#BBDEFB"];
+    A4 [label="A4 · fsm_mode + app\n(task list)", fillcolor="#BBDEFB"];
+  }
+  subgraph cluster_C { label=<<b>C · Hiển thị / I2C</b>>; fontname="Inter"; fontsize=12; style="rounded,filled"; fillcolor="#E8F5E9"; color="#2E7D32";
+    C1 [label="C1 · lcd", fillcolor="#C8E6C9"];
+    C2 [label="C2 · dht20", fillcolor="#C8E6C9"];
+    C3 [label="C3 · display", fillcolor="#C8E6C9"];
+  }
+
+  I [label=<<b>TÍCH HỢP</b> vào dev<br/>make test ✓<br/>CubeIDE 0 warning>, fillcolor="#ECEFF1", penwidth=1.8];
+  L [label=<<b>LAB</b> cuối tuần<br/>đo → board_config.h<br/>chạy demo>, fillcolor="#FFCDD2", penwidth=1.8];
+  N [label=<<b>NỘP</b><br/>tag v1.0-final<br/>báo cáo PDF>, fillcolor="#D1C4E9", penwidth=1.8];
+
+  K -> B1 [lhead=cluster_B, color="#999999"];
+  K -> A1 [lhead=cluster_A, color="#999999"];
+  K -> C1 [lhead=cluster_C, color="#999999"];
+
+  /* inside each lane */
+  A1 -> A4; A2 -> A3; A3 -> A4; C1 -> C3;
+  B1 -> B3 [label="User Label", color="#E65100", fontcolor="#E65100"];
+  B1 -> B4 [color="#E65100"];
+  B2 -> B5 [style=invis];
+  C2 -> C1 [style=invis];
+  {rank=same; B1; A1; C2}
+
+  /* cross-person touch points (thick, labelled) */
+  edge [penwidth=1.8, color="#C62828", fontcolor="#C62828"];
+  B2 -> A3 [label="① swtimer_*"];
+  B3 -> A3 [label="② button_*"];
+  B4 -> A2 [label="③ traffic_set/get"];
+  B5 -> A2 [label="④ LOG()", style=dashed];
+  A3 -> C3 [label="⑤ getter trạng thái"];
+  C2 -> A4 [label="⑥ dht20_trigger/read"];
+  C3 -> A4 [label="⑦ display_update"];
+
+  edge [penwidth=1.2, color="#666666", fontcolor="#444444"];
+  B4 -> I [ltail=cluster_B];
+  A4 -> I [ltail=cluster_A];
+  C3 -> I [ltail=cluster_C];
+  I -> L -> N;
+}

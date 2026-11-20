@@ -1,0 +1,17 @@
+digraph G { rankdir=TB; bgcolor="transparent"; nodesep=0.6; ranksep=1.0;
+node [fontname="Inter", fontsize=13, shape=box, style="rounded,filled", penwidth=1.4, margin="0.18,0.08"];
+edge [fontname="Inter", fontsize=11.5, color="#444444"];
+X [label=<<b>ALL_RED</b> (đếm giờ)<br/><font point-size="11">chỉ khi vào lúc AUTO<br/>đang ALL_RED</font>>, fillcolor="#FFEBEE"];
+RG [label=<<b>R1_G2</b> · GIỮ<br/><font color="#C62828">● R1</font>   <font color="#2E7D32">● G2</font>>, fillcolor="#E8F5E9"];
+RA [label=<<b>R1_A2</b> · đếm giờ<br/><font color="#C62828">● R1</font>   <font color="#F9A825">● A2</font>>, fillcolor="#FFFDE7"];
+GR [label=<<b>G1_R2</b> · GIỮ<br/><font color="#2E7D32">● G1</font>   <font color="#C62828">● R2</font>>, fillcolor="#E8F5E9"];
+AR [label=<<b>A1_R2</b> · đếm giờ<br/><font color="#F9A825">● A1</font>   <font color="#C62828">● R2</font>>, fillcolor="#FFFDE7"];
+{rank=same; X; RG; RA}
+{rank=same; AR; GR}
+X -> RG [label="timeout"];
+RG -> RA [label="SEL\nsetTimer(AMBER)"];
+RA -> GR [label="timeout\n(SEL bỏ qua)", weight=10];
+GR -> AR [label="SEL\nsetTimer(AMBER)"];
+AR -> RG [label="timeout\n(SEL bỏ qua)"];
+RG -> AR [style=invis, weight=10]; AR -> GR [style=invis];
+}

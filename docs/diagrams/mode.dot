@@ -1,0 +1,13 @@
+digraph G { rankdir=LR; bgcolor="transparent"; nodesep=0.5; ranksep=1.1;
+node [fontname="Inter", fontsize=13.5, shape=box, style="rounded,filled", penwidth=1.6, margin="0.2,0.1"];
+edge [fontname="Inter", fontsize=11.5, color="#444444"];
+boot [shape=point, width=0.15, fillcolor="#222222"];
+AUTO [label=<<b>AUTOMATIC</b><br/><font point-size="11">đèn tự chạy theo thời gian</font>>, fillcolor="#E3F2FD", color="#1565C0"];
+MANUAL [label=<<b>MANUAL</b><br/><font point-size="11">giữ pha, SEL đổi pha</font>>, fillcolor="#FFF3E0", color="#E65100"];
+TUNING [label=<<b>TUNING</b><br/><font point-size="11">chỉnh R/G/A, 2 làn nháy vàng</font>>, fillcolor="#F3E5F5", color="#6A1B9A"];
+boot -> AUTO [label="reset"];
+AUTO -> MANUAL [label="MODE"];
+MANUAL -> TUNING [label="MODE"];
+TUNING -> AUTO [label="MODE & hợp lệ (lưu)\ngiữ SEL 1 s / USER (huỷ) · 30 s idle (huỷ)"];
+TUNING -> TUNING [label="MODE & sai:\nERR 2 s"];
+}
