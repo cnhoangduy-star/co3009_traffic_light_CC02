@@ -83,3 +83,8 @@ Needs `gcc` and `make` (Linux, macOS, WSL or MSYS2). GitHub Actions runs them on
 Power on → both roads RED for 2 s → automatic cycle. Press **MODE** for manual, **MODE** again for
 timing adjustment, **MODE** to save (hold **SEL** 1 s or press **USER** to cancel). LED PA5 blinks at 1 Hz while the
 scheduler runs; LED PC9 is on outside automatic mode.
+
+
+## Timing balance update
+
+User-requested automatic R = G + A behavior is implemented. See [policy and verification](docs/AUTO_BALANCE_CHANGE.md). This overrides earlier descriptions of rejecting an unbalanced tuning draft.

@@ -43,34 +43,57 @@ static void blink(void)
     swtimer_set(TMR_BLINK, BLINK_HALF_PERIOD_MS);
 }
 
-/* +1 / -1 on the current field, from a press or an auto-repeat. */
+/* Keep the draft valid after every edit. Red preserves amber where possible;
+ * green/amber edits preserve the other component and recompute red. */
+static void adjust_value(tune_field_t field, int delta)
+{
+    int value = (int)s_val[field] + delta;
+    if (field == FIELD_RED) {
+        if (value < 2 * (int)TIME_MIN_S) value = 2 * TIME_MIN_S;
+        if (value > (int)TIME_MAX_S) value = TIME_MAX_S;
+        s_val[FIELD_RED] = (uint8_t)value;
+        if (s_val[FIELD_AMBER] >= value)
+            s_val[FIELD_AMBER] = (uint8_t)(value - TIME_MIN_S);
+        s_val[FIELD_GREEN] = (uint8_t)(value - s_val[FIELD_AMBER]);
+    } else {
+        tune_field_t other = field == FIELD_GREEN ? FIELD_AMBER : FIELD_GREEN;
+        int maximum = (int)TIME_MAX_S - s_val[other];
+        if (value < (int)TIME_MIN_S) value = TIME_MIN_S;
+        if (value > maximum) value = maximum;
+        s_val[field] = (uint8_t)value;
+        s_val[FIELD_RED] = (uint8_t)(value + s_val[other]);
+    }
+}
+
+/* One press or repeat produces one edit; opposite simultaneous inputs cancel. */
 static void edit_value(tune_field_t f)
 {
-    /* TODO(A): inc = button_pressed(BTN_INC) | button_repeat(BTN_INC) (call BOTH so neither flag
-     *   goes stale); same for dec. inc -> +1 clamped at TIME_MAX_S, dec -> -1 clamped at
-     *   TIME_MIN_S. Any edit: fsm_tuning_touch() and clear the error.
-     */
-    (void)f;
+    uint8_t inc = button_pressed(BTN_INC) | button_repeat(BTN_INC);
+    uint8_t dec = button_pressed(BTN_DEC) | button_repeat(BTN_DEC);
+    if (inc != dec) adjust_value(f, inc ? 1 : -1);
+    if (inc || dec) { fsm_tuning_touch(); s_error = 0; }
 }
 
 void fsm_tuning_run(void)
 {
-    blink();
-
-    /* TODO(A): switch (s_field) with one case per field (the FSM states). In each:
-     *   edit_value(field); if button_pressed(BTN_SEL) -> move to the next field
-     *   (RED->GREEN->AMBER->RED) and fsm_tuning_touch(). default: s_field = FIELD_RED.
-     */
-    (void)edit_value;
+blink();
+    switch (s_field) {
+    case FIELD_RED: case FIELD_GREEN: case FIELD_AMBER:
+        edit_value(s_field);
+        if (button_pressed(BTN_SEL)) { s_field = (tune_field_t)((s_field + 1) % FIELD_COUNT); fsm_tuning_touch(); }
+        break;
+    default: s_field = FIELD_RED; break;
+    }
 }
 
 uint8_t fsm_tuning_commit(void)
 {
-    /* TODO(A): If global_times_valid(working copy): copy into g_time_red/green/amber, LOG, return
-     *   1. Else: s_error = 1, swtimer_set(TMR_MSG, MSG_SHOW_MS), fsm_tuning_touch(), LOG,
-     *   return 0 (the user stays in tuning with the values intact).
-     */
-    return 0;
+if (fsm_tuning_pending_valid()) {
+        g_time_red = s_val[FIELD_RED]; g_time_green = s_val[FIELD_GREEN]; g_time_amber = s_val[FIELD_AMBER];
+        LOG("TIMES R%u G%u A%u\r\n", g_time_red, g_time_green, g_time_amber); return 1;
+    }
+    s_error = 1; swtimer_set(TMR_MSG, MSG_SHOW_MS); fsm_tuning_touch();
+    LOG("INVALID TIMES\r\n"); return 0;
 }
 
 tune_field_t fsm_tuning_field(void) { return s_field; }
