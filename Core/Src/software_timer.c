@@ -51,6 +51,12 @@ uint32_t swtimer_remaining_ms(swtimer_id_t id)
 
 void swtimer_run(void)
 {
-    /* TODO(B): For every timer whose counter > 0: decrement; when it reaches 0 set its flag.
-     */
+    for (uint8_t i = 0; i < TMR_COUNT; i++) {
+        if (s_counter[i] > 0u) {
+            s_counter[i]--;
+            if (s_counter[i] == 0u) {
+                s_flag[i] = 1u;
+            }
+        }
+    }
 }
