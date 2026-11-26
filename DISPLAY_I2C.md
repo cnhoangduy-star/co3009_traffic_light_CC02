@@ -1,6 +1,6 @@
 # Part C handoff
 
-Local branch: feature/part-c. Initial implementation commit: 2340006.
+Local branch: feature/display-i2c. Initial implementation commit: 2340006.
 
 Implemented only the group's display/I2C responsibility in lcd.c, dht20.c and display.c; original header contracts remain unchanged.
 
@@ -10,6 +10,6 @@ Implemented only the group's display/I2C responsibility in lcd.c, dht20.c and di
 
 Existing tests: LCD 13 checks, DHT20 31, display 19; all 63 passed. Display tests use the repository's existing fake application state, so they do not depend on unfinished A/B code.
 
-The part_c folder intentionally remains a part C development branch based on main; the complete board project and integrated application are in the sibling merge folder. Hardware measurements are still required on the real kit.
+The feature_display-i2c folder intentionally remains a part C development branch based on main; the complete board project and integrated application are in the sibling merge folder. Hardware measurements are still required on the real kit.
 
 Review follow-up: manual mode shows a countdown only on the amber road, matching group PDF p. 8; the held red road shows --. The original contradictory test expectation was corrected and both amber directions are covered.
