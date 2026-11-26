@@ -38,10 +38,7 @@ static button_state_t s_btn[BTN_COUNT];
 
 static uint8_t read_raw(button_id_t id)
 {
-    /* TODO(B): Read the pin with HAL_GPIO_ReadPin and return 1 when it equals the pressed level of
-     *   that button, else 0.
-     */
-    (void)s_hw; (void)id; return 0;
+    return (HAL_GPIO_ReadPin(s_hw[id].port, s_hw[id].pin) == s_hw[id].pressed_level) ? 1u : 0u;
 }
 
 void button_init(void)
