@@ -1,6 +1,6 @@
 from pathlib import Path
 import subprocess,sys,os,shutil,itertools
-r=Path(__file__).resolve().parents[1]; t=r/'tests'; out=t/'build';out.mkdir(exist_ok=True)
+r=Path(__file__).resolve().parents[2]; t=r/'tests'; out=t/'build';out.mkdir(exist_ok=True)
 src=r/'Core/Src'; mock=t/'mock/mock_hal.c'
 sets={'scheduler':['scheduler'], 'swtimer':['software_timer'], 'button':['button'], 'traffic':['traffic_light','led'], 'lcd':['lcd'], 'dht20':['dht20'], 'display':['display','lcd'], 'system':[p.stem for p in src.glob('*.c') if p.stem not in ['main','stm32f1xx_it','stm32f1xx_hal_msp','system_stm32f1xx','syscalls','sysmem']]}
 names=[a for a in sys.argv[1:] if not a.startswith('--')] or list(sets)
