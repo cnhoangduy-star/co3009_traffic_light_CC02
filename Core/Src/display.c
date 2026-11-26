@@ -59,10 +59,13 @@ static const char *const field_name[FIELD_COUNT] = {"RED  ", "GREEN", "AMBER"};
         render_env(line2); break;
     case MODE_MANUAL:
         a = fsm_manual_countdown_s(); if (a > 99) a = 99;
-        if (a) snprintf(b1, sizeof b1, "MAN  1:%c%02u 2:%c%02u",
-                        color_char(lights_get(1)), a, color_char(lights_get(2)), a);
-        else snprintf(b1, sizeof b1, "MAN  1:%c-- 2:%c--",
-                      color_char(lights_get(1)), color_char(lights_get(2)));
+        {
+            char cd1[3] = "--", cd2[3] = "--";
+            if (a && lights_get(1) == TL_AMBER) snprintf(cd1, sizeof cd1, "%02u", a);
+            if (a && lights_get(2) == TL_AMBER) snprintf(cd2, sizeof cd2, "%02u", a);
+            snprintf(b1, sizeof b1, "MAN  1:%c%s 2:%c%s",
+                     color_char(lights_get(1)), cd1, color_char(lights_get(2)), cd2);
+        }
         render_env(line2); break;
     case MODE_TUNING: {
         tune_field_t f = fsm_tuning_field(); if (f >= FIELD_COUNT) f = FIELD_RED;
