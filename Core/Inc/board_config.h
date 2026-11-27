@@ -25,17 +25,16 @@
  * fix them. The four codes must be all different (checked at compile time
  * in traffic_light.c).                                                   */
 #ifndef TL_CODE_OFF        /* (#ifndef: the PC tests try all 24 orders) */
-#define TL_CODE_OFF             0u   /* (A,B) = (0,0)  <- TODO: measure */
-#define TL_CODE_RED             1u   /* (A,B) = (0,1)  <- TODO: measure */
-#define TL_CODE_GREEN           2u   /* (A,B) = (1,0)  <- TODO: measure */
-#define TL_CODE_AMBER           3u   /* (A,B) = (1,1)  <- TODO: measure */
+#define TL_CODE_OFF             0u   /* (A,B) = (0,0) -> OFF   (measured on XNUCLEO kit) */
+#define TL_CODE_AMBER           1u   /* (A,B) = (0,1) -> AMBER (measured on XNUCLEO kit) */
+#define TL_CODE_GREEN           2u   /* (A,B) = (1,0) -> GREEN (measured on XNUCLEO kit) */
+#define TL_CODE_RED             3u   /* (A,B) = (1,1) -> RED   (measured on XNUCLEO kit) */
 #endif
 /* Code the TL pins hold right after MX_GPIO_Init = the "GPIO output level"
- * chosen in the .ioc (Low/Low -> 0). BEST PRACTICE once the table is known:
- * set the .ioc output levels of TL1_A/B and TL2_A/B to the RED code and put
- * that code here, so both roads are RED from the very first microsecond.  */
+ * chosen in the .ioc (High/High -> 3 = RED), so both roads are RED from
+ * the very first microsecond after reset.                                */
 #ifndef TL_BOOT_CODE
-#define TL_BOOT_CODE            0u
+#define TL_BOOT_CODE            3u
 #endif
 
 /* ---------------- Buttons (guide 3.3) ---------------------------------
@@ -51,8 +50,9 @@
 extern I2C_HandleTypeDef hi2c1;
 #define BOARD_I2C               (&hi2c1)
 #define DHT20_I2C_ADDR          0x38u
-/* 0 = auto-detect the LCD at boot (scans PCF8574 / PCF8574A ranges).
- * After the I2C scan at school, you may hard-code it, e.g. 0x27.        */
+/* 0 = auto-detect the LCD at boot (scans PCF8574 0x20..0x27 / PCF8574A 0x39..0x3F).
+ * Verified on the lab kit: OhStem LCD responds at 0x21 and DHT20 at 0x38.
+ * Keep 0x00u so both real kits (0x21/0x27/0x3F) and PC host tests work seamlessly. */
 #define LCD_I2C_ADDR            0x00u
 
 /* PCF8574 -> HD44780 wiring of the LCD backpack (standard backpack).    */
