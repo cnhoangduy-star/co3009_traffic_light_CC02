@@ -1,3 +1,5 @@
+> Superseded on 2026-11-27: independent timing edits and invalid-save errors have been restored. See [current behavior](TIMING_VALIDATION.md). The text below is historical.
+
 # Automatic timing balance
 
 This change follows the user request overriding the PDF's invalid-duration error workflow.

@@ -85,6 +85,6 @@ timing adjustment, **MODE** to save (hold **SEL** 1 s or press **USER** to cance
 scheduler runs; LED PC9 is on outside automatic mode.
 
 
-## Timing balance update
+## Timing validation
 
-User-requested automatic R = G + A behavior is implemented. See [policy and verification](docs/AUTO_BALANCE_CHANGE.md). This overrides earlier descriptions of rejecting an unbalanced tuning draft.
+Each timing is edited independently (1–99 s). Saving requires R = G + A; an invalid save shows `ERR: R != G+A` and remains in Tuning without changing saved timings. See [policy and verification](docs/TIMING_VALIDATION.md).

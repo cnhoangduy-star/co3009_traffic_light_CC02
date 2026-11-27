@@ -43,34 +43,15 @@ static void blink(void)
     swtimer_set(TMR_BLINK, BLINK_HALF_PERIOD_MS);
 }
 
-/* Keep the draft valid after every edit. Red preserves amber where possible;
- * green/amber edits preserve the other component and recompute red. */
-static void adjust_value(tune_field_t field, int delta)
-{
-    int value = (int)s_val[field] + delta;
-    if (field == FIELD_RED) {
-        if (value < 2 * (int)TIME_MIN_S) value = 2 * TIME_MIN_S;
-        if (value > (int)TIME_MAX_S) value = TIME_MAX_S;
-        s_val[FIELD_RED] = (uint8_t)value;
-        if (s_val[FIELD_AMBER] >= value)
-            s_val[FIELD_AMBER] = (uint8_t)(value - TIME_MIN_S);
-        s_val[FIELD_GREEN] = (uint8_t)(value - s_val[FIELD_AMBER]);
-    } else {
-        tune_field_t other = field == FIELD_GREEN ? FIELD_AMBER : FIELD_GREEN;
-        int maximum = (int)TIME_MAX_S - s_val[other];
-        if (value < (int)TIME_MIN_S) value = TIME_MIN_S;
-        if (value > maximum) value = maximum;
-        s_val[field] = (uint8_t)value;
-        s_val[FIELD_RED] = (uint8_t)(value + s_val[other]);
-    }
-}
-
-/* One press or repeat produces one edit; opposite simultaneous inputs cancel. */
+/* Edit only the selected field. Validate the equation when MODE saves. */
 static void edit_value(tune_field_t f)
 {
     uint8_t inc = button_pressed(BTN_INC) | button_repeat(BTN_INC);
     uint8_t dec = button_pressed(BTN_DEC) | button_repeat(BTN_DEC);
-    if (inc != dec) adjust_value(f, inc ? 1 : -1);
+    if (inc != dec) {
+        if (inc && s_val[f] < TIME_MAX_S) ++s_val[f];
+        if (dec && s_val[f] > TIME_MIN_S) --s_val[f];
+    }
     if (inc || dec) { fsm_tuning_touch(); s_error = 0; }
 }
 
