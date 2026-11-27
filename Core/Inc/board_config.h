@@ -10,7 +10,9 @@
 #ifndef BOARD_CONFIG_H
 #define BOARD_CONFIG_H
 
-#include "main.h"
+/* Angle brackets let -Imock shadow Core/Inc/main.h in PC host tests,
+ * while STM32CubeIDE (-ICore/Inc) resolves the CubeMX-generated main.h. */
+#include <main.h>
 
 /* ---------------- Scheduler tick ---------------------------------------
  * TIM2 interrupt period. T = (PSC+1)(ARR+1)/f_TIM.
