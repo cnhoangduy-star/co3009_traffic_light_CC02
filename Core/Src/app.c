@@ -50,20 +50,31 @@ void app_env_read_task(void)
 
 void app_env_trigger_task(void)
 {
-    /* TODO(A): dht20_trigger(); if it succeeded, schedule app_env_read_task as a ONE-SHOT task
-     *   (period 0) after SCH_MS(DHT20_MEASURE_MS). This is the project's one-shot showcase:
-     *   it removes itself after running.
-     */
+    if (dht20_trigger()) {
+        (void)SCH_Add_Task(app_env_read_task, SCH_MS(DHT20_MEASURE_MS), 0u);
+    }
 }
 
 void app_init(void)
 {
-    /* TODO(A): Init order: global_init, swtimer_init, button_init, traffic_init, lights_init
-     *   (lights RED/RED before anything else), lcd_init, dht20_init (both blocking, BEFORE
-     *   the scheduler runs), SCH_Init. Then add the tasks in the table above, in that order,
-     *   then fsm_mode_init() (adds the first sub-FSM task). LOG the LCD address and the
-     *   DHT20 status.
-     */
+    global_init();
+    swtimer_init();
+    button_init();
+    traffic_init();
+    lights_init();
+    uint8_t lcd_addr = lcd_init();
+    uint8_t dht_ok   = dht20_init();
+
+    SCH_Init();
+    (void)SCH_Add_Task(swtimer_run,          0u,          SCH_MS(TICK_MS));
+    (void)SCH_Add_Task(button_scan,          0u,          SCH_MS(TICK_MS));
+    (void)SCH_Add_Task(fsm_mode_run,         0u,          SCH_MS(FSM_PERIOD_MS));
+    (void)SCH_Add_Task(display_update,       SCH_MS(50u), SCH_MS(DISPLAY_PERIOD_MS));
+    (void)SCH_Add_Task(app_env_trigger_task, SCH_MS(100u), SCH_MS(ENV_PERIOD_MS));
+    (void)SCH_Add_Task(app_heartbeat_task,   0u,          SCH_MS(HEARTBEAT_MS));
+
+    fsm_mode_init();
+    LOG("BOOT: LCD @0x%02X, DHT20 %s\r\n", (unsigned)lcd_addr, dht_ok ? "OK" : "ERR");
 }
 
 void app_loop(void)

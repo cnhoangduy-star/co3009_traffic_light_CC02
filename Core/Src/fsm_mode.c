@@ -27,34 +27,45 @@ static uint32_t s_sub_task = SCH_NO_TASK_ID;
 
 static void swap_sub_task(void (*run)(void))
 {
-    /* TODO(A): Delete the current sub-FSM task (if any), then add `run` with delay 0 and period
-     *   SCH_MS(FSM_PERIOD_MS); store the new id in s_sub_task.
-     */
-    (void)run;
+    if (s_sub_task != SCH_NO_TASK_ID) {
+        (void)SCH_Delete_Task(s_sub_task);
+        s_sub_task = SCH_NO_TASK_ID;
+    }
+    s_sub_task = SCH_Add_Task(run, 0u, SCH_MS(FSM_PERIOD_MS));
 }
 
 static void enter_auto(void)
 {
-    /* TODO(A): g_mode = MODE_AUTO; button_clear_all(); swtimer_clear(TMR_BLINK) and TMR_IDLE;
-     *   fsm_automatic_start(); swap_sub_task(fsm_automatic_run); led_set(LED_2, 0); LOG the
-     *   change.
-     */
-    (void)swap_sub_task;
+    g_mode = MODE_AUTO;
+    button_clear_all();
+    swtimer_clear(TMR_BLINK);
+    swtimer_clear(TMR_IDLE);
+    fsm_automatic_start();
+    swap_sub_task(fsm_automatic_run);
+    led_set(LED_2, 0u);
+    LOG("MODE -> AUTO\r\n");
 }
 
 static void enter_manual(void)
 {
-    /* TODO(A): Read fsm_automatic_phase() and swtimer_remaining_ms(TMR_PHASE) BEFORE anything else,
-     *   then g_mode = MODE_MANUAL; button_clear_all(); fsm_manual_start(phase, remaining);
-     *   swap_sub_task(fsm_manual_run); led_set(LED_2, 1); LOG.
-     */
+    phase_t  ph  = fsm_automatic_phase();
+    uint32_t rem = swtimer_remaining_ms(TMR_PHASE);
+    g_mode = MODE_MANUAL;
+    button_clear_all();
+    fsm_manual_start(ph, rem);
+    swap_sub_task(fsm_manual_run);
+    led_set(LED_2, 1u);
+    LOG("MODE -> MANUAL\r\n");
 }
 
 static void enter_tuning(void)
 {
-    /* TODO(A): g_mode = MODE_TUNING; button_clear_all(); fsm_tuning_start();
-     *   swap_sub_task(fsm_tuning_run); led_set(LED_2, 1); LOG.
-     */
+    g_mode = MODE_TUNING;
+    button_clear_all();
+    fsm_tuning_start();
+    swap_sub_task(fsm_tuning_run);
+    led_set(LED_2, 1u);
+    LOG("MODE -> TUNING\r\n");
 }
 
 void fsm_mode_init(void)
@@ -65,13 +76,27 @@ void fsm_mode_init(void)
 
 void fsm_mode_run(void)
 {
-    /* TODO(A): switch (g_mode). AUTO: BTN_MODE -> enter_manual. MANUAL: BTN_MODE -> enter_tuning.
-     *   TUNING: BTN_MODE -> if fsm_tuning_commit() enter_auto() (else stay: commit already
-     *   showed the error); else cancel = BTN_USER pressed OR BTN_SEL long-pressed (call BOTH
-     *   getters so no flag goes stale) -> enter_auto() (old times kept); else TMR_IDLE
-     *   expired -> enter_auto(). default: enter_auto() (fail-safe).
-     */
-    (void)enter_manual; (void)enter_tuning;
+    switch (g_mode) {
+    case MODE_AUTO:
+        if (button_pressed(BTN_MODE)) enter_manual();
+        break;
+    case MODE_MANUAL:
+        if (button_pressed(BTN_MODE)) enter_tuning();
+        break;
+    case MODE_TUNING:
+        if (button_pressed(BTN_MODE)) {
+            if (fsm_tuning_commit()) enter_auto();
+        } else {
+            uint8_t cancel = (uint8_t)(button_pressed(BTN_USER) | button_long_pressed(BTN_SEL));
+            if (cancel || swtimer_expired(TMR_IDLE)) {
+                enter_auto();
+            }
+        }
+        break;
+    default:
+        enter_auto();
+        break;
+    }
 }
 
 uint32_t fsm_mode_sub_task_id(void) { return s_sub_task; }
