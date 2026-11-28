@@ -83,6 +83,14 @@ make test-perm  # traffic light + system for all 24 possible light code tables
 ```
 Needs `gcc` and `make` (Linux, macOS, WSL or MSYS2). GitHub Actions runs them on every push.
 
+## Team Responsibilities
+
+| Member | Responsibilities |
+|---|---|
+| **Mã Trần Minh Quốc** (`minhquoc2712`) | All firmware implementation except Display/I2C: O(1) cooperative scheduler (`scheduler.c`), safety interlock & shared state (`lights.c`, `global.c`), all 4 state machines (`fsm_mode.c`, `fsm_automatic.c`, `fsm_manual.c`, `fsm_tuning.c`), `app.c`, all I/O drivers (`software_timer.c`, `button.c`, `traffic_light.c`, `led.c`, `debug_log.c`), STM32CubeIDE `.ioc` & `main.c`, hardware measurements (`board_config.h`), and live hardware demo video |
+| **Nguyễn Hà Hiển** | Display & I2C sensor modules (`lcd.c`, `dht20.c`, `display.c`) |
+| **Cao Nguyễn Hoàng Duy** (`cnhoangduy-star`) | Project report (PDF), initial repository skeleton, technical specification, and PC host-test/CI setup |
+
 ## Operating instructions
 
 Power on → both roads RED for 2 s → automatic cycle. Press **MODE** for manual, **MODE** again for
