@@ -20,9 +20,8 @@ void global_init(void)
 
 uint8_t global_times_valid(uint8_t red, uint8_t green, uint8_t amber)
 {
-    /* TODO(A): Every value must be in [TIME_MIN_S, TIME_MAX_S] and red must equal green + amber
-     *   (use a wider type for the sum). Explain WHY in the report: road 1 is red while road
-     *   2 shows green then amber.
-     */
-    (void)red; (void)green; (void)amber; return 0;
+    if (red < TIME_MIN_S || red > TIME_MAX_S) return 0u;
+    if (green < TIME_MIN_S || green > TIME_MAX_S) return 0u;
+    if (amber < TIME_MIN_S || amber > TIME_MAX_S) return 0u;
+    return ((uint16_t)red == (uint16_t)green + (uint16_t)amber) ? 1u : 0u;
 }
