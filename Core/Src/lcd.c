@@ -34,11 +34,12 @@ static void bus_write(const uint8_t *buf, uint16_t n)
 /* Send one byte as two nibbles. rs = 0 command, 1 data. */
 static void send_byte(uint8_t value, uint8_t rs)
 {
-    /* TODO(C): Build 4 bytes: hi = value & 0xF0, lo = (value << 4) & 0xF0, flags = LCD_PIN_BL | (rs
-     *   ? LCD_PIN_RS : 0). Sequence: hi|flags|EN, hi|flags, lo|flags|EN, lo|flags. Send them
-     *   with ONE bus_write(buf, 4).
-     */
-    (void)value; (void)rs;
+uint8_t hi = value & 0xF0u;
+    uint8_t lo = (uint8_t)((value << 4) & 0xF0u);
+    uint8_t flags = LCD_PIN_BL | (rs ? LCD_PIN_RS : 0u);
+    uint8_t buf[4] = {hi | flags | LCD_PIN_EN, hi | flags,
+                      lo | flags | LCD_PIN_EN, lo | flags};
+    bus_write(buf, 4);
 }
 
 /* Init-only: send a single nibble (high 4 bits of `nib`). */
@@ -57,23 +58,28 @@ static uint8_t probe(uint8_t addr)
 
 static uint8_t detect_addr(void)
 {
-    /* TODO(C): If LCD_I2C_ADDR != 0 just probe that one. Else scan PCF8574 0x20..0x27 then PCF8574A
-     *   0x39..0x3F (SKIP 0x38 = DHT20). Return the first address that answers, 0 if none.
-     */
-    (void)probe; return LCD_I2C_ADDR;
+if (LCD_I2C_ADDR != 0u) return probe(LCD_I2C_ADDR) ? LCD_I2C_ADDR : 0u;
+    for (uint8_t a = 0x20u; a <= 0x27u; ++a) if (probe(a)) return a;
+    /* 0x38 belongs to the DHT20, never probe it as an LCD. */
+    for (uint8_t a = 0x39u; a <= 0x3Fu; ++a) if (probe(a)) return a;
+    return 0;
 }
 
 uint8_t lcd_init(void)
 {
-    s_addr = detect_addr();
-    if (s_addr == 0) return 0;
-
-    /* TODO(C): HD44780 4-bit init (datasheet fig. 24): wait >40 ms, nibble 0x30 three times (5 ms,
-     *   1 ms, 1 ms gaps), nibble 0x20, then commands 0x28 (4-bit, 2 lines), 0x0C (display
-     *   on, no cursor), 0x06 (entry: increment), then lcd_clear(). HAL_Delay is allowed here
-     *   only (before the scheduler starts).
-     */
-    (void)send_nibble;
+s_addr = detect_addr();
+    memset(s_shadow, ' ', sizeof(s_shadow));
+    s_cur_row = s_cur_col = 0;
+    if (!s_addr) return 0;
+    HAL_Delay(50);
+    send_nibble(0x30u); HAL_Delay(5);
+    send_nibble(0x30u); HAL_Delay(1);
+    send_nibble(0x30u); HAL_Delay(1);
+    send_nibble(0x20u); HAL_Delay(1);
+    send_byte(CMD_FUNC_4BIT_2LINE, 0);
+    send_byte(CMD_DISPLAY_ON, 0);
+    send_byte(CMD_ENTRY_INC, 0);
+    lcd_clear();
     return s_addr;
 }
 
@@ -91,10 +97,10 @@ void lcd_clear(void)
 
 void lcd_set_cursor(uint8_t row, uint8_t col)
 {
-    /* TODO(C): Clamp row to 0..1 and col to 0..15. DDRAM address = col + (row ? 0x40 : 0x00). Send
-     *   command 0x80 | address. Remember s_cur_row / s_cur_col.
-     */
-    (void)row; (void)col;
+if (row >= LCD_ROWS) row = LCD_ROWS - 1u;
+    if (col >= LCD_COLS) col = LCD_COLS - 1u;
+    send_byte((uint8_t)(CMD_SET_DDRAM | col | (row ? 0x40u : 0u)), 0);
+    s_cur_row = row; s_cur_col = col;
 }
 
 void lcd_putc(char c)
@@ -113,9 +119,11 @@ void lcd_print(const char *s)
 
 void lcd_print_line(uint8_t row, const char *s)
 {
-    /* TODO(C): For col 0..15: wanted = next char of s, or ' ' once s ended. If wanted !=
-     *   s_shadow[row][col]: move the cursor ONLY if it is not already at (row, col), then
-     *   lcd_putc(wanted). Unchanged characters cost zero I2C traffic.
-     */
-    (void)row; (void)s;
+if (!s_addr || row >= LCD_ROWS || !s) return;
+    for (uint8_t col = 0; col < LCD_COLS; ++col) {
+        char wanted = *s ? *s++ : ' ';
+        if (wanted == s_shadow[row][col]) continue;
+        if (s_cur_row != row || s_cur_col != col) lcd_set_cursor(row, col);
+        lcd_putc(wanted);
+    }
 }

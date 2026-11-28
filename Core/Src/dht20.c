@@ -33,20 +33,21 @@ static uint8_t rx(uint8_t *buf, uint16_t n)
 
 uint8_t dht20_crc8(const uint8_t *data, uint8_t len)
 {
-    /* TODO(C): CRC-8, polynomial 0x31 (x^8+x^5+x^4+1), initial value 0xFF, no reflection, no final
-     *   XOR. For each byte: crc ^= byte; 8 times: crc = (crc & 0x80) ? (crc << 1) ^ 0x31 :
-     *   crc << 1.
-     */
-    (void)data; (void)len; return 0;
+uint8_t crc = 0xFFu;
+    for (uint8_t i = 0; i < len; ++i) {
+        crc ^= data[i];
+        for (uint8_t b = 0; b < 8u; ++b)
+            crc = (uint8_t)((crc & 0x80u) ? (crc << 1) ^ 0x31u : (unsigned)crc << 1);
+    }
+    return crc;
 }
 
 void dht20_convert(const uint8_t frame[7], int16_t *temp_x10, uint16_t *humi_x10)
 {
-    /* TODO(C): Extract the two 20-bit raws (see the header comment). Use 64-bit math with rounding:
-     *   humi_x10 = (raw_h * 1000 + 2^19) >> 20 ; temp_x10 = ((raw_t * 2000 + 2^19) >> 20) -
-     *   500.
-     */
-    (void)frame; *temp_x10 = 0; *humi_x10 = 0;
+uint32_t rh = ((uint32_t)frame[1] << 12) | ((uint32_t)frame[2] << 4) | (frame[3] >> 4);
+    uint32_t rt = ((uint32_t)(frame[3] & 0x0Fu) << 16) | ((uint32_t)frame[4] << 8) | frame[5];
+    *humi_x10 = (uint16_t)(((uint64_t)rh * 1000u + (1u << 19)) >> 20);
+    *temp_x10 = (int16_t)((int32_t)(((uint64_t)rt * 2000u + (1u << 19)) >> 20) - 500);
 }
 
 /* Datasheet "reset register" routine for registers 0x1B, 0x1C, 0x1E. */
@@ -66,11 +67,17 @@ static void reset_register(uint8_t reg)
 
 uint8_t dht20_init(void)
 {
-    /* TODO(C): Reset the module state (s_valid = 0, s_fails = DHT20_MAX_FAILS). Wait 100 ms after
-     *   power-up. Send 0x71 and read 1 status byte (return 0 if I2C fails). If (status &
-     *   0x18) != 0x18, run reset_register for 0x1B, 0x1C, 0x1E and wait 10 ms. Return 1.
-     */
-    (void)reset_register; return 0;
+uint8_t cmd = 0x71u, status = 0;
+    s_valid = 0; s_fails = DHT20_MAX_FAILS;
+    s_temp_x10 = 0; s_humi_x10 = 0;
+    HAL_Delay(100);
+    if (!tx(&cmd, 1) || !rx(&status, 1)) return 0;
+    if ((status & 0x18u) != 0x18u) {
+        reset_register(0x1Bu); reset_register(0x1Cu); reset_register(0x1Eu);
+        HAL_Delay(10);
+        if (!tx(&cmd, 1) || !rx(&status, 1)) return 0;
+    }
+    return (status & 0x18u) == 0x18u;
 }
 
 static void record_fail(void)
@@ -89,13 +96,17 @@ uint8_t dht20_trigger(void)
 
 uint8_t dht20_read(void)
 {
-    /* TODO(C): Read 7 bytes. Fail (record_fail(), return 0) if I2C fails, if status bit7 (busy) is
-     *   set, or if dht20_crc8(frame, 6) != frame[6]. On success: dht20_convert into
-     *   s_temp_x10 / s_humi_x10, s_fails = 0, s_valid = 1, return 1.
-     */
-    return 0;
+uint8_t frame[7];
+    if (!rx(frame, 7) || (frame[0] & 0x80u) ||
+        !(frame[0] & 0x08u) || dht20_crc8(frame, 6) != frame[6]) {
+        record_fail(); return 0;
+    }
+    dht20_convert(frame, &s_temp_x10, &s_humi_x10);
+    s_fails = 0; s_valid = 1;
+    return 1;
 }
 
 uint8_t  dht20_is_valid(void) { return s_valid; }
 int16_t  dht20_temp_x10(void) { return s_temp_x10; }
 uint16_t dht20_humi_x10(void) { return s_humi_x10; }
+
