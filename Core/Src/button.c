@@ -38,10 +38,7 @@ static button_state_t s_btn[BTN_COUNT];
 
 static uint8_t read_raw(button_id_t id)
 {
-    /* TODO(B): Read the pin with HAL_GPIO_ReadPin and return 1 when it equals the pressed level of
-     *   that button, else 0.
-     */
-    (void)s_hw; (void)id; return 0;
+    return (HAL_GPIO_ReadPin(s_hw[id].port, s_hw[id].pin) == s_hw[id].pressed_level) ? 1u : 0u;
 }
 
 void button_init(void)
@@ -53,14 +50,48 @@ void button_init(void)
 
 void button_scan(void)
 {
-    /* TODO(B): For each button: (1) debounce: if raw == last_raw increment same_count (saturate)
-     *   else reset it to 1 and remember raw; when same_count reaches BTN_DEBOUNCE_SAMPLES
-     *   and raw != stable, accept the new level. (2) On an accepted 0->1 edge: ev_press = 1,
-     *   hold_ticks = 0. (3) While stable == 1: hold_ticks++; when hold_ticks == LONG_TICKS
-     *   set ev_long and ev_repeat; after that set ev_repeat every REPEAT_TICKS. (4) On the
-     *   accepted release: hold_ticks = 0 and drop a pending ev_repeat.
-     */
-    (void)read_raw;
+    for (uint8_t i = 0; i < BTN_COUNT; i++) {
+        button_state_t *b = &s_btn[i];
+        uint8_t raw = read_raw((button_id_t)i);
+
+        /* (1) Debounce: require BTN_DEBOUNCE_SAMPLES consecutive equal samples */
+        if (raw == b->last_raw) {
+            if (b->same_count < BTN_DEBOUNCE_SAMPLES) {
+                b->same_count++;
+            }
+        } else {
+            b->last_raw   = raw;
+            b->same_count = 1u;
+        }
+
+        if (b->same_count >= BTN_DEBOUNCE_SAMPLES && raw != b->stable) {
+            b->stable = raw;
+            if (b->stable) {
+                /* (2) Accepted 0 -> 1 press edge */
+                b->ev_press   = 1u;
+                b->hold_ticks = 0u;
+            } else {
+                /* (4) Accepted 1 -> 0 release edge */
+                b->hold_ticks = 0u;
+                b->ev_repeat  = 0u;
+            }
+        } else if (b->stable) {
+            /* (3) Held down: detect long press and periodic auto-repeat */
+            if (b->hold_ticks < LONG_TICKS) {
+                b->hold_ticks++;
+                if (b->hold_ticks == LONG_TICKS) {
+                    b->ev_long   = 1u;
+                    b->ev_repeat = 1u;
+                }
+            } else {
+                b->hold_ticks++;
+                if (b->hold_ticks >= (uint16_t)(LONG_TICKS + REPEAT_TICKS)) {
+                    b->hold_ticks = (uint16_t)LONG_TICKS;
+                    b->ev_repeat  = 1u;
+                }
+            }
+        }
+    }
 }
 
 static uint8_t take(uint8_t *flag)

@@ -12,10 +12,14 @@ extern UART_HandleTypeDef huart2;
 
 void log_printf(const char *fmt, ...)
 {
-    /* TODO(B): vsnprintf into a 96-byte local buffer, then HAL_UART_Transmit(&huart2, buf, len,
-     *   10). Clamp len to the buffer size. Keep it short: it is blocking (~8 ms for 96 chars
-     *   at 115200).
-     */
-    (void)fmt;
+    char buf[96];
+    va_list ap;
+    va_start(ap, fmt);
+    int n = vsnprintf(buf, sizeof(buf), fmt, ap);
+    va_end(ap);
+
+    if (n <= 0) return;
+    uint16_t len = ((size_t)n >= sizeof(buf)) ? (uint16_t)(sizeof(buf) - 1u) : (uint16_t)n;
+    (void)HAL_UART_Transmit(&huart2, (uint8_t *)buf, len, 10u);
 }
 #endif

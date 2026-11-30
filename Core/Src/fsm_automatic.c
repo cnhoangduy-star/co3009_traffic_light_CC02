@@ -27,14 +27,31 @@ void fsm_automatic_start(void)
 
 void fsm_automatic_run(void)
 {
-    /* TODO(A): switch (s_phase): in every state re-apply its lights (lights_apply_phase is
-     *   idempotent) and, when swtimer_expired(TMR_PHASE), go() to the next state with its
-     *   duration: ALL_RED->R1_G2 (green), R1_G2->R1_A2 (amber), R1_A2->G1_R2 (green),
-     *   G1_R2->A1_R2 (amber), A1_R2->R1_G2 (green). default: go(PH_ALL_RED,
-     *   ALL_RED_START_MS) as a fail-safe. NO button handling here: mode changes belong to
-     *   fsm_mode.
-     */
-    (void)green_ms;
+    switch (s_phase) {
+    case PH_ALL_RED:
+        lights_apply_phase(PH_ALL_RED);
+        if (swtimer_expired(TMR_PHASE)) go(PH_R1_G2, green_ms());
+        break;
+    case PH_R1_G2:
+        lights_apply_phase(PH_R1_G2);
+        if (swtimer_expired(TMR_PHASE)) go(PH_R1_A2, amber_ms());
+        break;
+    case PH_R1_A2:
+        lights_apply_phase(PH_R1_A2);
+        if (swtimer_expired(TMR_PHASE)) go(PH_G1_R2, green_ms());
+        break;
+    case PH_G1_R2:
+        lights_apply_phase(PH_G1_R2);
+        if (swtimer_expired(TMR_PHASE)) go(PH_A1_R2, amber_ms());
+        break;
+    case PH_A1_R2:
+        lights_apply_phase(PH_A1_R2);
+        if (swtimer_expired(TMR_PHASE)) go(PH_R1_G2, green_ms());
+        break;
+    default:
+        go(PH_ALL_RED, ALL_RED_START_MS);
+        break;
+    }
 }
 
 phase_t fsm_automatic_phase(void) { return s_phase; }
@@ -43,9 +60,8 @@ static uint8_t ceil_s(uint32_t ms) { return (uint8_t)((ms + 999u) / 1000u); }
 
 uint8_t fsm_automatic_countdown_s(uint8_t road)
 {
-    /* TODO(A): rem = swtimer_remaining_ms(TMR_PHASE). The road that is GREEN shows rem; the road
-     *   that is RED while the other is GREEN shows rem + amber (it stays red through the
-     *   amber too); in AMBER phases and ALL_RED both roads show rem. Round up to seconds.
-     */
-    (void)ceil_s; (void)amber_ms; (void)road; return 0;
+    uint32_t rem = swtimer_remaining_ms(TMR_PHASE);
+    if (s_phase == PH_R1_G2 && road == TL_ROAD_1) return ceil_s(rem + amber_ms());
+    if (s_phase == PH_G1_R2 && road == TL_ROAD_2) return ceil_s(rem + amber_ms());
+    return ceil_s(rem);
 }

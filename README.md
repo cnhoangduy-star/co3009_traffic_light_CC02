@@ -48,7 +48,7 @@ T:28.5C H:65.2%      T:28.5C H:65.2%      R05 G03 A02 OK
 │   └── Src/   matching .c files (+ CubeMX-generated main.c, it.c, msp.c ...)
 ├── tests/     PC unit tests with a simulated board (make test)
 ├── docs/      specification, diagrams
-└── <project>.ioc
+└── co3009_traffic_light_CC02.ioc
 ```
 
 Layers: **hardware modules** (`button`, `traffic_light`, `led`, `lcd`, `dht20`, `debug_log` – the only
@@ -57,14 +57,19 @@ files that call `HAL_*`) → **scheduler + software timer** → **application** 
 
 ## Build and flash
 
-1. `git clone https://github.com/<account>/<repo-name>.git`
-2. STM32CubeIDE → *File → Open Projects from File System* → select the repo folder.
-3. Check: board **NUCLEO-F103RB**, *SYS → Debug: Serial Wire* (also frees PB3/PB4 = D3/D5).
-4. Build (*Ctrl+B*) and *Run* to flash.
-5. Optional log: serial terminal on the ST-LINK COM port, 115200 8N1.
+1. `git clone https://github.com/cnhoangduy-star/co3009_traffic_light_CC02.git` *(on Windows, keep the repo in an ASCII-only folder path without accented characters so `arm-none-eabi-gcc` finds headers cleanly)*.
+2. STM32CubeIDE → *File → Open Projects from File System* (or *New → STM32 Project from an Existing `.ioc`*) → select `co3009_traffic_light_CC02.ioc`.
+3. Verify `.ioc` settings:
+   - Board **NUCLEO-F103RB**, *SYS → Debug: Serial Wire* (required for re-flashing and frees `PB3`/`PB4` = `D3`/`D5`).
+   - `I2C1` (100 kHz) remapped to `PB8`/`PB9` (`PB6` is used by `BTN_4`).
+   - `TIM2`: `APB1 Timer clocks = 64 MHz`, `PSC = 6399`, `ARR = 99` (`10 ms` tick), NVIC `TIM2 global interrupt` enabled.
+   - `BTN_1..BTN_4` (`PA8`, `PA9`, `PC7`, `PB6`): `GPIO_Input` with internal **Pull-up**; `USER_BTN` (`PC13`): `GPIO_Input`, No pull; `LED_1` (`PA5`), `LED_2` (`PC9`): Output PP.
+4. Connect the Micro-USB cable to the **ST-LINK** port (left Micro-USB on XNUCLEO-F103RB, Grove shield VCC switch at **3.3 V**), build (*Ctrl+B*) and *Run* to flash.
+5. Optional debug log: UART2 (`PA2`/`PA3`), `115200 8N1`.
 
-Board-specific values (light code table, button level, LCD address, tick) live **only** in
-`Core/Inc/board_config.h`.
+Board-specific values measured on the XNUCLEO-F103RB lab kit live **only** in `Core/Inc/board_config.h`:
+- Traffic light 2-bit codes `(A,B)`: `00 = OFF`, `01 = AMBER`, `10 = GREEN`, `11 = RED` (`TL_BOOT_CODE = 3u`, matching `.ioc` initial `HIGH` level).
+- I2C devices verified on `PB8`/`PB9`: OhStem LCD at `0x21` (auto-detected via `LCD_I2C_ADDR = 0x00u`) and DHT20 at `0x38`.
 
 ## Host tests (no board needed)
 
@@ -77,6 +82,14 @@ make test-C     # LCD, DHT20, display
 make test-perm  # traffic light + system for all 24 possible light code tables
 ```
 Needs `gcc` and `make` (Linux, macOS, WSL or MSYS2). GitHub Actions runs them on every push.
+
+## Team Responsibilities
+
+| Member | Responsibilities |
+|---|---|
+| **Mã Trần Minh Quốc** (`minhquoc2712`) | All firmware implementation except Display/I2C: O(1) cooperative scheduler (`scheduler.c`), safety interlock & shared state (`lights.c`, `global.c`), all 4 state machines (`fsm_mode.c`, `fsm_automatic.c`, `fsm_manual.c`, `fsm_tuning.c`), `app.c`, all I/O drivers (`software_timer.c`, `button.c`, `traffic_light.c`, `led.c`, `debug_log.c`), STM32CubeIDE `.ioc` & `main.c`, hardware measurements (`board_config.h`), and live hardware demo video |
+| **Nguyễn Hà Hiển** | Display & I2C sensor modules (`lcd.c`, `dht20.c`, `display.c`) |
+| **Cao Nguyễn Hoàng Duy** (`cnhoangduy-star`) | Project report (PDF), initial repository skeleton, technical specification, and PC host-test/CI setup |
 
 ## Operating instructions
 

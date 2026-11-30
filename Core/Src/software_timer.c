@@ -19,37 +19,44 @@ void swtimer_init(void)
 
 void swtimer_set(swtimer_id_t id, uint32_t ms)
 {
-    /* TODO(B): Ignore invalid id. Convert ms to ticks rounding UP: (ms + TICK_MS - 1) / TICK_MS. If
-     *   ticks == 0 the flag is set immediately (counter 0); otherwise counter = ticks, flag
-     *   = 0.
-     */
-    (void)id; (void)ms;
+    if ((unsigned)id >= TMR_COUNT) return;
+    uint32_t ticks = (ms == 0u) ? 0u : (1u + (ms - 1u) / TICK_MS);
+    if (ticks == 0u) {
+        s_counter[id] = 0u;
+        s_flag[id]    = 1u;
+    } else {
+        s_counter[id] = ticks;
+        s_flag[id]    = 0u;
+    }
 }
 
 void swtimer_clear(swtimer_id_t id)
 {
-    if (id >= TMR_COUNT) return;
+    if ((unsigned)id >= TMR_COUNT) return;
     s_counter[id] = 0;
     s_flag[id]    = 0;
 }
 
 uint8_t swtimer_expired(swtimer_id_t id)
 {
-    /* TODO(B): Return the flag (0 for an invalid id). Do NOT clear it here: the flag is level-
-     *   style.
-     */
-    (void)id; return 0;
+    if ((unsigned)id >= TMR_COUNT) return 0u;
+    return s_flag[id];
 }
 
 uint32_t swtimer_remaining_ms(swtimer_id_t id)
 {
-    /* TODO(B): counter * TICK_MS (0 for an invalid id).
-     */
-    (void)id; return 0;
+    if ((unsigned)id >= TMR_COUNT) return 0u;
+    return s_counter[id] * TICK_MS;
 }
 
 void swtimer_run(void)
 {
-    /* TODO(B): For every timer whose counter > 0: decrement; when it reaches 0 set its flag.
-     */
+    for (uint8_t i = 0; i < TMR_COUNT; i++) {
+        if (s_counter[i] > 0u) {
+            s_counter[i]--;
+            if (s_counter[i] == 0u) {
+                s_flag[i] = 1u;
+            }
+        }
+    }
 }

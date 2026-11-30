@@ -37,29 +37,50 @@ static char color_char(tl_color_t c)
 
 static void render_env(char *l2)
 {
-    char b[SCRATCH];
-    /* TODO(C): If !dht20_is_valid(): "T:--.-C H:--.-%". Else print temperature with ONE decimal
-     *   from the x10 integer, handling negatives by hand (sign + abs/10 + '.' + abs%10),
-     *   e.g. "T:28.5C H:65.2%", "T:-5.3C H:40.0%". No %f (newlib-nano). Format into b[] then
-     *   fit16(l2, b).
-     */
-    (void)b; fit16(l2, "T:--.-C H:--.-%");
+char b[SCRATCH];
+    if (!dht20_is_valid()) { fit16(l2, "T:--.-C H:--.-%"); return; }
+    int32_t t = dht20_temp_x10();
+    unsigned a = (unsigned)(t < 0 ? -t : t), h = dht20_humi_x10();
+    snprintf(b, sizeof b, "T:%s%u.%uC H:%u.%u%%", t < 0 ? "-" : "",
+             a / 10u, a % 10u, h / 10u, h % 10u);
+    fit16(l2, b);
 }
 
 void display_render(char line1[17], char line2[17])
 {
-    static const char *const field_name[FIELD_COUNT] = { "RED  ", "GREEN", "AMBER" };
+static const char *const field_name[FIELD_COUNT] = {"RED  ", "GREEN", "AMBER"};
     char b1[SCRATCH], b2[SCRATCH];
-
-    /* TODO(C): switch (g_mode), following the layout in display.h exactly. AUTO: colors from
-     *   lights_get(1/2), seconds from fsm_automatic_countdown_s(1/2) as %02u. MANUAL:
-     *   countdown = fsm_manual_countdown_s(); print "--" when it is 0. TUNING: line 1 from
-     *   fsm_tuning_field()/fsm_tuning_value(); line 2 = error text if
-     *   fsm_tuning_error_shown(), else "R%02u G%02u A%02u %s" with "OK" or "!!" from
-     *   fsm_tuning_pending_valid(). Clamp numbers to 99. Format into b1/b2 (32 bytes) then
-     *   fit16(line1, b1), fit16(line2, b2).
-     */
-    (void)b1; (void)b2; (void)field_name; (void)color_char; (void)render_env; fit16(line1, "TODO display"); fit16(line2, "");
+    unsigned a, b;
+    switch (g_mode) {
+    case MODE_AUTO:
+        a = fsm_automatic_countdown_s(1); b = fsm_automatic_countdown_s(2);
+        snprintf(b1, sizeof b1, "AUTO 1:%c%02u 2:%c%02u", color_char(lights_get(1)),
+                 a > 99 ? 99 : a, color_char(lights_get(2)), b > 99 ? 99 : b);
+        render_env(line2); break;
+    case MODE_MANUAL:
+        a = fsm_manual_countdown_s(); if (a > 99) a = 99;
+        {
+            char cd1[3] = "--", cd2[3] = "--";
+            if (a && lights_get(1) == TL_AMBER) snprintf(cd1, sizeof cd1, "%02u", a);
+            if (a && lights_get(2) == TL_AMBER) snprintf(cd2, sizeof cd2, "%02u", a);
+            snprintf(b1, sizeof b1, "MAN  1:%c%s 2:%c%s",
+                     color_char(lights_get(1)), cd1, color_char(lights_get(2)), cd2);
+        }
+        render_env(line2); break;
+    case MODE_TUNING: {
+        tune_field_t f = fsm_tuning_field(); if (f >= FIELD_COUNT) f = FIELD_RED;
+        a = fsm_tuning_value(f);
+        snprintf(b1, sizeof b1, "TUNE %s = %02us", field_name[f], a > 99 ? 99 : a);
+        unsigned r = fsm_tuning_value(FIELD_RED), g = fsm_tuning_value(FIELD_GREEN);
+        unsigned y = fsm_tuning_value(FIELD_AMBER);
+        if (fsm_tuning_error_shown()) snprintf(b2, sizeof b2, "ERR: R != G+A");
+        else snprintf(b2, sizeof b2, "R%02u G%02u A%02u %s", r > 99 ? 99 : r,
+                      g > 99 ? 99 : g, y > 99 ? 99 : y, fsm_tuning_pending_valid() ? "OK" : "!!");
+        fit16(line2, b2); break;
+    }
+    default: snprintf(b1, sizeof b1, "ERR: MODE"); render_env(line2); break;
+    }
+    fit16(line1, b1);
 }
 
 void display_update(void)

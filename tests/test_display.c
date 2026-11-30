@@ -64,7 +64,10 @@ TEST(manual_screen_hold_and_amber)
     CHECK_STR(l1, "MAN  1:G-- 2:R--");
     fake_road[0] = TL_AMBER; fake_manual_cd = 2;
     render();
-    CHECK_STR(l1, "MAN  1:A02 2:R02");
+    CHECK_STR(l1, "MAN  1:A02 2:R--");
+    fake_road[0] = TL_RED; fake_road[1] = TL_AMBER;
+    render();
+    CHECK_STR(l1, "MAN  1:R-- 2:A02");
 }
 
 TEST(tuning_screen)

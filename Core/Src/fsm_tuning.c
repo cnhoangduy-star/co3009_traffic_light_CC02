@@ -46,31 +46,59 @@ static void blink(void)
 /* +1 / -1 on the current field, from a press or an auto-repeat. */
 static void edit_value(tune_field_t f)
 {
-    /* TODO(A): inc = button_pressed(BTN_INC) | button_repeat(BTN_INC) (call BOTH so neither flag
-     *   goes stale); same for dec. inc -> +1 clamped at TIME_MAX_S, dec -> -1 clamped at
-     *   TIME_MIN_S. Any edit: fsm_tuning_touch() and clear the error.
-     */
-    (void)f;
+    uint8_t inc = (uint8_t)(button_pressed(BTN_INC) | button_repeat(BTN_INC));
+    uint8_t dec = (uint8_t)(button_pressed(BTN_DEC) | button_repeat(BTN_DEC));
+    if (inc && !dec) {
+        if (s_val[f] < TIME_MAX_S) s_val[f]++;
+        fsm_tuning_touch();
+        s_error = 0u;
+    } else if (dec && !inc) {
+        if (s_val[f] > TIME_MIN_S) s_val[f]--;
+        fsm_tuning_touch();
+        s_error = 0u;
+    } else if (inc && dec) {
+        fsm_tuning_touch();
+        s_error = 0u;
+    }
 }
 
 void fsm_tuning_run(void)
 {
     blink();
 
-    /* TODO(A): switch (s_field) with one case per field (the FSM states). In each:
-     *   edit_value(field); if button_pressed(BTN_SEL) -> move to the next field
-     *   (RED->GREEN->AMBER->RED) and fsm_tuning_touch(). default: s_field = FIELD_RED.
-     */
-    (void)edit_value;
+    switch (s_field) {
+    case FIELD_RED:
+        edit_value(FIELD_RED);
+        if (button_pressed(BTN_SEL)) { s_field = FIELD_GREEN; fsm_tuning_touch(); }
+        break;
+    case FIELD_GREEN:
+        edit_value(FIELD_GREEN);
+        if (button_pressed(BTN_SEL)) { s_field = FIELD_AMBER; fsm_tuning_touch(); }
+        break;
+    case FIELD_AMBER:
+        edit_value(FIELD_AMBER);
+        if (button_pressed(BTN_SEL)) { s_field = FIELD_RED; fsm_tuning_touch(); }
+        break;
+    default:
+        s_field = FIELD_RED;
+        break;
+    }
 }
 
 uint8_t fsm_tuning_commit(void)
 {
-    /* TODO(A): If global_times_valid(working copy): copy into g_time_red/green/amber, LOG, return
-     *   1. Else: s_error = 1, swtimer_set(TMR_MSG, MSG_SHOW_MS), fsm_tuning_touch(), LOG,
-     *   return 0 (the user stays in tuning with the values intact).
-     */
-    return 0;
+    if (global_times_valid(s_val[FIELD_RED], s_val[FIELD_GREEN], s_val[FIELD_AMBER])) {
+        g_time_red   = s_val[FIELD_RED];
+        g_time_green = s_val[FIELD_GREEN];
+        g_time_amber = s_val[FIELD_AMBER];
+        LOG("TUNE COMMIT R=%u G=%u A=%u\r\n", g_time_red, g_time_green, g_time_amber);
+        return 1u;
+    }
+    s_error = 1u;
+    swtimer_set(TMR_MSG, MSG_SHOW_MS);
+    fsm_tuning_touch();
+    LOG("TUNE INVALID R=%u G=%u A=%u\r\n", s_val[FIELD_RED], s_val[FIELD_GREEN], s_val[FIELD_AMBER]);
+    return 0u;
 }
 
 tune_field_t fsm_tuning_field(void) { return s_field; }

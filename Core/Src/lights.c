@@ -19,21 +19,39 @@ void lights_init(void)
 
 uint8_t lights_is_safe(tl_color_t r1, tl_color_t r2)
 {
-    /* TODO(A): Return 1 only for the whitelisted pairs listed in lights.h. Everything else (in
-     *   particular any pair where one road is GREEN and the other is not RED) returns 0.
-     */
-    (void)r1; (void)r2; return 0;
+    if (r1 == TL_RED   && r2 == TL_GREEN) return 1u;
+    if (r1 == TL_GREEN && r2 == TL_RED)   return 1u;
+    if (r1 == TL_RED   && r2 == TL_AMBER) return 1u;
+    if (r1 == TL_AMBER && r2 == TL_RED)   return 1u;
+    if (r1 == TL_RED   && r2 == TL_RED)   return 1u;
+    if (r1 == TL_AMBER && r2 == TL_AMBER) return 1u;
+    if (r1 == TL_OFF   && r2 == TL_OFF)   return 1u;
+    return 0u;
 }
 
 uint8_t lights_apply(tl_color_t r1, tl_color_t r2)
 {
-    /* TODO(A): If the pair is not safe: count a violation, LOG it, and replace it by (RED, RED). If
-     *   the pair equals what is already shown (s_valid), do nothing. Otherwise call
-     *   traffic_set for BOTH roads in a safe ORDER: the road that is currently GREEN changes
-     *   first, the road that becomes GREEN changes last, so no intermediate pair is unsafe.
-     *   Return 1 if the requested pair was applied.
-     */
-    (void)r1; (void)r2; return 0;
+    uint8_t ok = lights_is_safe(r1, r2);
+    if (!ok) {
+        s_violations++;
+        LOG("INTERLOCK VIOLATION (%u,%u) -> RED/RED\r\n", (unsigned)r1, (unsigned)r2);
+        r1 = TL_RED;
+        r2 = TL_RED;
+    }
+    if (s_valid && s_road[0] == r1 && s_road[1] == r2) {
+        return ok;
+    }
+    if ((s_valid && s_road[1] == TL_GREEN) || r1 == TL_GREEN) {
+        traffic_set(TL_ROAD_2, r2);
+        traffic_set(TL_ROAD_1, r1);
+    } else {
+        traffic_set(TL_ROAD_1, r1);
+        traffic_set(TL_ROAD_2, r2);
+    }
+    s_road[0] = r1;
+    s_road[1] = r2;
+    s_valid   = 1u;
+    return ok;
 }
 
 void lights_phase_colors(phase_t ph, tl_color_t *r1, tl_color_t *r2)

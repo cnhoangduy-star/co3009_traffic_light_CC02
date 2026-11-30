@@ -35,20 +35,35 @@ static uint8_t    s_pins[2]    = { TL_BOOT_CODE, TL_BOOT_CODE };   /* code now o
  */
 static void write_road(uint8_t road, uint8_t code)
 {
-    /* TODO(B): Road 1 = TL1_A/TL1_B, road 2 = TL2_A/TL2_B (labels from the .ioc). Signal A = bit 1
-     *   of code, B = bit 0. old = s_pins[road-1]; a_first = (code & 2) | (old & 1); if
-     *   a_first == TL_CODE_GREEN and code != TL_CODE_GREEN, write pin B before pin A, else A
-     *   before B. Store code in s_pins[road-1]. Use HAL_GPIO_WritePin.
-     */
-    (void)road; (void)code;
+    GPIO_TypeDef *port_a = (road == TL_ROAD_1) ? TL1_A_GPIO_Port : TL2_A_GPIO_Port;
+    uint16_t      pin_a  = (road == TL_ROAD_1) ? TL1_A_Pin       : TL2_A_Pin;
+    GPIO_TypeDef *port_b = (road == TL_ROAD_1) ? TL1_B_GPIO_Port : TL2_B_GPIO_Port;
+    uint16_t      pin_b  = (road == TL_ROAD_1) ? TL1_B_Pin       : TL2_B_Pin;
+
+    GPIO_PinState lvl_a = (code & 2u) ? GPIO_PIN_SET : GPIO_PIN_RESET;
+    GPIO_PinState lvl_b = (code & 1u) ? GPIO_PIN_SET : GPIO_PIN_RESET;
+
+    uint8_t old     = s_pins[road - 1u];
+    uint8_t a_first = (uint8_t)((code & 2u) | (old & 1u));
+
+    if (a_first == TL_CODE_GREEN && code != TL_CODE_GREEN) {
+        HAL_GPIO_WritePin(port_b, pin_b, lvl_b);
+        HAL_GPIO_WritePin(port_a, pin_a, lvl_a);
+    } else {
+        HAL_GPIO_WritePin(port_a, pin_a, lvl_a);
+        HAL_GPIO_WritePin(port_b, pin_b, lvl_b);
+    }
+
+    s_pins[road - 1u] = code;
 }
 
 void traffic_set(uint8_t road, tl_color_t color)
 {
-    /* TODO(B): Ignore a road other than 1/2 or an invalid color. Look up the code in s_code[],
-     *   write it, remember it in s_current[road-1].
-     */
-    (void)write_road; (void)s_code; (void)road; (void)color;
+    if ((road != TL_ROAD_1 && road != TL_ROAD_2) || (unsigned)color >= TL_COLOR_COUNT) {
+        return;
+    }
+    write_road(road, s_code[color]);
+    s_current[road - 1u] = color;
 }
 
 tl_color_t traffic_get(uint8_t road)

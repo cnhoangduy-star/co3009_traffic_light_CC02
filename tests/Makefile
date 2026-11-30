@@ -21,7 +21,9 @@ SRC_traffic   := test_traffic.c   $(SRC)/traffic_light.c $(SRC)/led.c $(MOCK)
 SRC_lcd       := test_lcd.c       $(SRC)/lcd.c $(MOCK)
 SRC_dht20     := test_dht20.c     $(SRC)/dht20.c $(MOCK)
 SRC_display   := test_display.c   $(SRC)/display.c $(SRC)/lcd.c fakes/fake_app_state.c $(MOCK)
-SRC_system    := test_system.c    $(wildcard $(SRC)/*.c) $(MOCK)
+CUBEMX_SRC    := $(SRC)/main.c $(SRC)/stm32f1xx_it.c $(SRC)/stm32f1xx_hal_msp.c \
+                 $(SRC)/system_stm32f1xx.c $(SRC)/syscalls.c $(SRC)/sysmem.c
+SRC_system    := test_system.c $(filter-out $(CUBEMX_SRC),$(wildcard $(SRC)/*.c)) $(MOCK)
 
 TESTS_A := scheduler system
 TESTS_B := swtimer button traffic
